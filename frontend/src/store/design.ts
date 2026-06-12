@@ -4,6 +4,9 @@ import { THEMES } from '../themes/palettes'
 
 interface DesignStore extends DesignParams {
   svgContent: string
+  comparisonMode: boolean
+  schemeA: DesignParams | null
+  schemeB: DesignParams | null
   setParam: <K extends keyof DesignParams>(key: K, value: DesignParams[K]) => void
   setPattern: (p: PatternType) => void
   setTheme: (id: string) => void
@@ -11,9 +14,13 @@ interface DesignStore extends DesignParams {
   setSvgContent: (s: string) => void
   exportSvg: () => void
   exportPng: () => void
+  saveScheme: (slot: 'A' | 'B') => void
+  applyScheme: (slot: 'A' | 'B') => void
+  toggleComparisonMode: () => void
+  exitComparison: () => void
 }
 
-export const useDesignStore = create<DesignStore>((set, get) => ({
+const DEFAULT_PARAMS: DesignParams = {
   pattern: 'spiral',
   seed: 42,
   iterations: 200,
@@ -25,7 +32,14 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
   palette: THEMES[0].colors,
   width: 800,
   height: 1000,
+}
+
+export const useDesignStore = create<DesignStore>((set, get) => ({
+  ...DEFAULT_PARAMS,
   svgContent: '',
+  comparisonMode: false,
+  schemeA: null,
+  schemeB: null,
   setParam: (key, value) => set({ [key]: value } as any),
   setPattern: (p) => set({ pattern: p }),
   setTheme: (id) => {
@@ -61,4 +75,74 @@ export const useDesignStore = create<DesignStore>((set, get) => ({
     }
     img.src = url
   },
+  saveScheme: (slot) => {
+    const state = get()
+    const params: DesignParams = {
+      pattern: state.pattern,
+      seed: state.seed,
+      iterations: state.iterations,
+      scale: state.scale,
+      rotation: state.rotation,
+      strokeWidth: state.strokeWidth,
+      opacity: state.opacity,
+      bgColor: state.bgColor,
+      palette: [...state.palette],
+      width: state.width,
+      height: state.height,
+    }
+    if (slot === 'A') set({ schemeA: params })
+    else set({ schemeB: params })
+  },
+  applyScheme: (slot) => {
+    const state = get()
+    const scheme = slot === 'A' ? state.schemeA : state.schemeB
+    if (scheme) {
+      set({
+        ...scheme,
+        palette: [...scheme.palette],
+        comparisonMode: false,
+      })
+    }
+  },
+  toggleComparisonMode: () => {
+    const state = get()
+    if (state.schemeA && state.schemeB) {
+      set({ comparisonMode: !state.comparisonMode })
+    } else if (!state.comparisonMode) {
+      if (!state.schemeA) {
+        const params: DesignParams = {
+          pattern: state.pattern,
+          seed: state.seed,
+          iterations: state.iterations,
+          scale: state.scale,
+          rotation: state.rotation,
+          strokeWidth: state.strokeWidth,
+          opacity: state.opacity,
+          bgColor: state.bgColor,
+          palette: [...state.palette],
+          width: state.width,
+          height: state.height,
+        }
+        set({ schemeA: params })
+      } else {
+        const params: DesignParams = {
+          pattern: state.pattern,
+          seed: state.seed,
+          iterations: state.iterations,
+          scale: state.scale,
+          rotation: state.rotation,
+          strokeWidth: state.strokeWidth,
+          opacity: state.opacity,
+          bgColor: state.bgColor,
+          palette: [...state.palette],
+          width: state.width,
+          height: state.height,
+        }
+        set({ schemeB: params, comparisonMode: true })
+      }
+    } else {
+      set({ comparisonMode: false })
+    }
+  },
+  exitComparison: () => set({ comparisonMode: false }),
 }))
